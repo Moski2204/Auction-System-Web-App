@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Sign In</title>
+  <style>
+    body { font-family: system-ui, Arial; max-width: 520px; margin: 40px auto; }
+    form { display: grid; gap: 12px; }
+    input { padding: 10px; font-size: 14px; width: 100%; }
+    .msg { padding: 10px; margin-bottom: 10px; border-radius: 6px; }
+    .error { background:#fde2e1; color:#7b1c15; }
+    .success { background:#e2f6e9; color:#1a6b3b; }
+    .link { color:#0a6; cursor:pointer; text-decoration:underline; }
+    .card { border:1px solid #ddd; border-radius:10px; padding:16px; }
+    .row { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+    button { padding: 10px 14px; font-size: 14px; }
+    .hidden { display:none; }
+  </style>
+</head>
+<body>
+  <h2>Sign In</h2>
+
+  <div th:if="${error}" class="msg error" th:text="${error}"></div>
+  <div th:if="${success}" class="msg success" th:text="${success}"></div>
+
+  <!-- Sign-in form -->
+  <form class="card" th:action="@{/signin}" method="post" th:object="${signin}">
+    <label>Username
+      <input type="text" th:field="*{username}" required minlength="3" maxlength="64">
+    </label>
+    <div th:if="${#fields.hasErrors('username')}" class="error" th:errors="*{username}"></div>
+
+    <label>Password
+      <input type="password" th:field="*{password}" required minlength="8" maxlength="128">
+    </label>
+    <div th:if="${#fields.hasErrors('password')}" class="error" th:errors="*{password}"></div>
+
+    <button type="submit">Sign In</button>
+  </form>
+
+  <p style="margin:14px 0;">
+    <span id="forgotToggle" class="link">Forgot Password?</span>
+  </p>
+
+  <!-- Forgot password form -->
+  <form id="forgotCard" class="card hidden" th:action="@{/forgot-password}" method="post" th:object="${forgot}">
+    <h3>Reset Password</h3>
+
+    <label>Username
+      <input type="text" th:field="*{username}" placeholder="Your username" required minlength="3" maxlength="64">
+    </label>
+    <div th:if="${#fields.hasErrors('username')}" class="error" th:errors="*{username}"></div>
+
+    <div class="row">
+      <div>
+        <label>New Password
+          <input id="npw" type="password" th:field="*{newPassword}" required minlength="8" maxlength="128">
+        </label>
+      </div>
+      <div>
+        <label>Re-enter Password
+          <input id="cpw" type="password" th:field="*{confirmPassword}" required minlength="8" maxlength="128">
+        </label>
+      </div>
+    </div>
+
+    <div id="matchMsg" class="error hidden">Passwords do not match.</div>
+
+    <button id="resetBtn" type="submit">Change Password</button>
+  </form>
+
+  <script>
+    // Toggle forgot-password panel
+    const toggle = document.getElementById('forgotToggle');
+    const card   = document.getElementById('forgotCard');
+    toggle.addEventListener('click', () => {
+      card.classList.toggle('hidden');
+    });
+
+    // Client-side password match check
+    const npw = document.getElementById('npw');
+    const cpw = document.getElementById('cpw');
+    const msg = document.getElementById('matchMsg');
+    const btn = document.getElementById('resetBtn');
+
+    function checkMatch() {
+      const ok = npw.value.length >= 8 && npw.value === cpw.value;
+      msg.classList.toggle('hidden', ok);
+      btn.disabled = !ok;
+    }
+    npw.addEventListener('input', checkMatch);
+    cpw.addEventListener('input', checkMatch);
+  </script>
+
+  <p><a th:href="@{/signup}">Need an account? Sign up</a></p>
+
+  
+</body>
+</html>
+

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8"><title>Bidding</title>
+<style>
+  body{font-family:system-ui,Arial;max-width:740px;margin:40px auto}
+  .card{border:1px solid #ddd;border-radius:10px;padding:16px;margin-bottom:16px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .msg{padding:10px;border-radius:6px;margin-bottom:12px}
+  .error{background:#fde2e1;color:#7b1c15}.success{background:#e2f6e9;color:#1a6b3b}
+  input{padding:10px;width:100%}button{padding:10px 14px}
+</style>
+</head>
+<body>
+<h2 th:text="${item.itemName}">Item</h2>
+
+<div th:if="${error}" class="msg error" th:text="${error}"></div>
+<div th:if="${success}" class="msg success" th:text="${success}"></div>
+
+<!-- Layout matching UC3.1 mockup -->
+<div class="card">
+  <div class="grid" style="grid-template-columns: 1fr 1fr auto; align-items:center;">
+    <!-- Item Description box -->
+    <div style="border:1px solid #bbb;border-radius:6px;padding:10px;">
+      <div style="font-weight:600;border-bottom:1px solid #bbb;margin:-10px -10px 8px -10px;padding:8px;border-top-left-radius:6px;border-top-right-radius:6px;background:#f6f6f6;">Item Description</div>
+      <div>- Description: <span th:text="${item.itemDescription}"></span></div>
+      <div>Shipping Price: $<span th:text="${item.regularShippingCost}">0</span></div>
+      <div>Auction Type: <span th:text="${item.auctionType}">FORWARD</span></div>
+      <div>Ends:
+        <span id="timeLeft" th:attr="data-end=${item.endTime != null ? #temporals.format(item.endTime,'yyyy-MM-dd''T''HH:mm:ss') : ''}">--:--:--</span>
+        <span th:if="${item.endTime == null}">N/A</span>
+      </div>
+      <div>Time Left: <span id="timeLeft" th:attr="data-end=${item.endTime != null ? #temporals.format(item.endTime,'yyyy-MM-dd''T''HH:mm:ss') : ''}">--:--:--</span></div>
+    </div>
+
+    <!-- Price box -->
+      <div style="border:1px solid #bbb;border-radius:6px;padding:10px;">
+        <div style="font-weight:600;border-bottom:1px solid #bbb;margin:-10px -10px 8px -10px;padding:8px;border-top-left-radius:6px;border-top-right-radius:6px;background:#f6f6f6;">Price</div>
+        <div>Current Price: $ <span id="currentPrice" th:text="${item.currentPrice}">0</span></div>
+         <div>Highest Bidder: <span id="highestBidder" th:text="${item.highestBidder} ?: 'anonymous'">anonymous</span></div>
+        <div th:if="${item.auctionType != null and item.auctionType == 'DUTCH'}">Reserve Price: $ <span th:text="${item.reservePrice}">0</span></div>
+
+
+      <!-- Winner (for DUTCH after end) -->
+      <div id="winnerRow" style="display:none;">
+        Winner: <span id="winnerName">—</span>
+      </div>
+    </div>
+
+    <!-- Bid/Buy action -->
+    <div>
+      <!-- Forward auction: place a bid -->
+      <form th:if="${item.auctionType != null and item.auctionType == 'FORWARD'}"
+            th:action="@{'/auction/' + ${item.id} + '/bid'}" th:object="${bid}" method="post" style="display:flex; gap:10px; align-items:center;">
+        <input type="number" step="1" min="0" th:field="*{amount}" placeholder="Enter your price ..." required>
+        <button type="submit" id="bidBtn">BID</button>
+      </form>
+
+      <!-- Dutch auction: Buy Now ends immediately -->
+      <form th:if="${item.auctionType != null and item.auctionType == 'DUTCH'}"
+            th:action="@{'/auction/' + ${item.id} + '/buy'}" method="post" style="display:flex; gap:10px; align-items:center;">
+        <button type="submit" id="buyBtn">Buy Now</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<p><a th:href="@{/catalogue}">Back to Catalogue</a></p>
+
+<script th:inline="javascript">
+(function(){
+  const el=document.getElementById('timeLeft'); if(!el) return;
+  const endStr = el.dataset.end;
+  const end = endStr ? new Date(endStr).getTime() : null;
+  const bidBtn=document.getElementById('bidBtn');
+  const buyBtn=document.getElementById('buyBtn');
+  const winnerRow=document.getElementById('winnerRow');
+  const winnerName=document.getElementById('winnerName');
+  const priceEl=document.getElementById('currentPrice');
+  const highestBidEl=document.getElementById('highestBid');
+  const bidderEl=document.getElementById('highestBidder');
+  const itemId = /*[[${item.id}]]*/ 0;
+  const sessionUser = /*[[${session.username}]]*/ 'anonymous';
+  const auctionType = /*[[${item.auctionType != null ? item.auctionType : ''}]]*/ '';
+  const justBid = /*[[${success != null}]]*/ false; // page rendered after successful bid
+
+  function fmt(ms){ if(ms<=0) return "00:00:00";
+    const s=Math.floor(ms/1000),h=String(Math.floor(s/3600)).padStart(2,'0'),
+          m=String(Math.floor((s%3600)/60)).padStart(2,'0'),
+          sec=String(s%60).padStart(2,'0'); return `${h}:${m}:${sec}`;}
+
+  function tick(){
+    if(!end){ el.textContent='--:--:--'; return; }
+    const rem=end-Date.now();
+    el.textContent=fmt(rem);
+    if(rem<=0){ if(bidBtn) bidBtn.disabled=true; if(buyBtn) buyBtn.disabled=true; }
+  }
+
+  async function poll(){
+    try{
+      const res = await fetch(`/auction/${itemId}/status`, {headers:{'Accept':'application/json'}});
+      if(!res.ok) return;
+      const j = await res.json();
+      if(priceEl && typeof j.currentPrice === 'number') priceEl.textContent = j.currentPrice;
+      if(highestBidEl && typeof j.currentPrice === 'number') highestBidEl.textContent = j.currentPrice;
+      if(bidderEl){
+        const hb = j.highestBidder;
+        bidderEl.textContent = hb && hb.length ? hb : 'anonymous';
+        const isYou = hb && sessionUser && hb.toLowerCase() === String(sessionUser).toLowerCase();
+        bidderEl.textContent = (hb && hb.length) ? hb : ((justBid || isYou) ? sessionUser : 'anonymous');
+      }
+      const isEnded = (j.ended || !j.active);
+      if(isEnded){
+        if(bidBtn) bidBtn.disabled = true;
+        if(buyBtn) buyBtn.disabled = true;
+        if(winnerRow && winnerName){
+          winnerName.textContent = j.highestBidder || '—';
+          winnerRow.style.display = 'block';
+        }
+        // Forward auctions (UC4): when time ends, go to the
+        // Auction Ended page; there, only the winner is redirected
+        // to the payment placeholder. Dutch (UC3.2) unaffected.
+        if (auctionType === 'FORWARD') {
+          if (window.location.pathname.indexOf('/ended') === -1) {
+            window.location = `/auction/${itemId}/ended`;
+          }
+        }
+      }
+    }catch(e){ /* ignore transient errors */ }
+  }
+
+  // If the page was rendered after a successful bid, immediately show your username
+  if (bidderEl && justBid) bidderEl.textContent = sessionUser;
+
+  tick();
+  setInterval(tick, 1000);
+  setInterval(poll, 2000);
+  poll();
+})();
+</script>
+</body>
+</html>

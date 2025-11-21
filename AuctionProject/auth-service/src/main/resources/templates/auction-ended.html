@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Auction Ended</title>
+  <style>
+    body{font-family:system-ui,Arial;max-width:740px;margin:40px auto}
+    .card{border:1px solid #ddd;border-radius:10px;padding:16px;margin-bottom:16px}
+    .msg{padding:10px;border-radius:6px;margin-bottom:12px;background:#e2f6e9;color:#1a6b3b}
+    button{padding:10px 14px}
+    a{color:#2b6cb0;text-decoration:none}
+    a:hover{text-decoration:underline}
+  </style>
+  </head>
+  <body>
+    <div class="msg">This auction has ended.</div>
+
+    <div class="card">
+      <h3 th:text="${item.itemName}">Item</h3>
+      <p>Final Price: $ <span th:text="${item.currentPrice}">0</span></p>
+      <p>Winner : <span th:text="${item.highestBidder} ?: 'N/A'">N/A</span></p>
+    </div>
+
+    <p style="margin-top:16px;"><a th:href="@{/catalogue}">Back to Catalogue</a></p>
+
+    <!-- Auto-redirect winner to Payment placeholder (UC4) -->
+    <script th:inline="javascript">
+      (function(){
+        // Identify winner and current session user
+        const winner = /*[[${item.highestBidder}]]*/ null;
+        const you = /*[[${session.username}]]*/ null;
+        const isWinner = winner && you && String(winner).toLowerCase() === String(you).toLowerCase();
+        if (isWinner) {
+          // Small delay to let the user see the end-state, then redirect
+          setTimeout(function(){ window.location.href = /*[[@{/payment}]]*/ '/payment'; }, 400);
+        }
+      })();
+    </script>
+  </body>
+  </html>

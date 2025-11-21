@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Payment (Placeholder)</title>
+  <style>
+    body{font-family:system-ui,Arial;max-width:900px;margin:40px auto}
+    .card{border:1px solid #ddd;border-radius:16px;padding:18px}
+    .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;align-items:start}
+    .panel{border:1px solid #bbb;border-radius:6px;padding:10px}
+    .panel .hd{font-weight:600;border-bottom:1px solid #bbb;margin:-10px -10px 8px -10px;padding:8px;background:#f6f6f6;border-top-left-radius:6px;border-top-right-radius:6px}
+    .right{display:flex;flex-direction:column;gap:12px;justify-content:center}
+    button{padding:10px 16px}
+  </style>
+  </head>
+<body>
+  <h2>Congratulations</h2>
+  <p> You have won the auction! </p>
+
+  <div class="card">
+    <div class="grid">
+      <!-- Item Description -->
+      <div class="panel">
+        <div class="hd">Item Description</div>
+        <div>- Description: <span th:text="${item.itemDescription}"></span></div>
+        <div>Shipping Price: $<span id="baseShip" th:attr="data-val=${item.regularShippingCost}" th:text="${item.regularShippingCost}">0</span></div>
+        <div>Type: <span th:text="${item.auctionType}">FORWARD</span></div>
+      </div>
+
+      <!-- Price box -->
+      <div class="panel">
+        <div class="hd">Price</div>
+        <div>Winning Price: $ <span id="winPrice" th:attr="data-val=${item.currentPrice}" th:text="${item.currentPrice}">0</span></div>
+        <div>Highest Bid Offer: $ <span th:text="${item.currentPrice}">0</span></div>
+        <div><b>Total (w/ standard shipping):</b> $ <span id="total" th:text="${item.currentPrice + item.regularShippingCost}">0</span></div>
+      </div>
+
+     <!-- Expedite + Pay Now -->
+      <div class="right">
+        <div>
+          <div style="font-weight:600; margin-bottom:6px">Expedite Shipment</div>
+          <label>
+            <span th:text="${expediteSurcharge}">25</span> $
+            <input type="checkbox" name="expedite" form="payForm" onchange="toggleTotal(this)">
+            <span id="surcharge" th:attr="data-val=${expediteSurcharge}" hidden></span>
+          </label>
+        </div>
+       <form id="payForm" th:action="@{'/payment/' + ${item.id} + '/pay-now'}" method="get">
+  <input type="hidden" name="finalAmount" id="finalAmount"
+         th:value="${item.currentPrice + item.regularShippingCost}">
+  <input type="hidden" name="expedite" id="expedite" value="false">
+  <button type="submit">Pay Now</button>
+</form>
+
+<script>
+  const cb = document.querySelector('input[name="expedite"]');
+  const totalEl = document.getElementById('total');
+  const surcharge = parseFloat(document.getElementById('surcharge').dataset.val || 0);
+  const baseShip = parseFloat(document.getElementById('baseShip').dataset.val || 0);
+  const winPrice = parseFloat(document.getElementById('winPrice').dataset.val || 0);
+  const totalInput = document.getElementById('finalAmount');
+  const expediteField = document.getElementById('expedite');
+
+  function toggleTotal(checkbox) {
+    const total = winPrice + baseShip + (checkbox.checked ? surcharge : 0);
+    totalEl.textContent = total;
+    totalInput.value = total;
+    expediteField.value = checkbox.checked ? "true" : "false";
+  }
+
+  document.addEventListener('DOMContentLoaded', () => toggleTotal({checked:false}));
+</script>
+

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Sign Up</title>
+  <style>
+    body { font-family: system-ui, Arial; max-width: 520px; margin: 40px auto; }
+    form { display: grid; gap: 12px; }
+    input { padding: 10px; font-size: 14px; width: 100%; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .msg { padding: 10px; margin-bottom: 10px; border-radius: 6px; }
+    .error { background:#fde2e1; color:#7b1c15; }
+    .success { background:#e2f6e9; color:#1a6b3b; }
+    label { font-weight: 600; }
+    button { padding: 10px 14px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <h2>Create an account</h2>
+
+  <div th:if="${error}" class="msg error" th:text="${error}"></div>
+  <div th:if="${success}" class="msg success" th:text="${success}"></div>
+
+  <form th:action="@{/signup}" method="post" th:object="${form}">
+    <label>Username
+      <input type="text" th:field="*{username}" placeholder="e.g., johndoe" required minlength="3" maxlength="64">
+    </label>
+    <div th:if="${#fields.hasErrors('username')}" class="error" th:errors="*{username}"></div>
+
+    <label>Password
+      <input type="password" th:field="*{password}" placeholder="At least 8 characters" required minlength="8" maxlength="128">
+    </label>
+    <div th:if="${#fields.hasErrors('password')}" class="error" th:errors="*{password}"></div>
+
+    <div class="row">
+      <div>
+        <label>First Name
+          <input type="text" th:field="*{firstName}"
+                 placeholder="e.g., John" 
+                 pattern="[A-Za-zÀ-ÿ'\\-\\s]+" 
+                 title="Only letters, spaces, apostrophes, and hyphens allowed"
+                 required maxlength="64">
+        </label>
+        <div th:if="${#fields.hasErrors('firstName')}" class="error" th:errors="*{firstName}"></div>
+      </div>
+      <div>
+        <label>Last Name
+          <input type="text" th:field="*{lastName}" 
+                 placeholder="e.g., Smith"
+                 pattern="[A-Za-zÀ-ÿ'\\-\\s]+"
+                 title="Only letters, spaces, apostrophes, and hyphens allowed"
+                 required maxlength="64">
+        </label>
+        <div th:if="${#fields.hasErrors('lastName')}" class="error" th:errors="*{lastName}"></div>
+      </div>
+    </div>
+
+    <label>Street Name
+      <input type="text" th:field="*{street}" 
+             placeholder="e.g., Maple Avenue" 
+            pattern="[A-Za-zÀ-ÿ'\-\s]+"
+             title="Only letters, spaces, apostrophes, and hyphens allowed"
+             required maxlength="128">
+    </label>
+    <div th:if="${#fields.hasErrors('street')}" class="error" th:errors="*{street}"></div>
+
+    <div class="row">
+      <div>
+        <label>Street Number
+          <input type="number" th:field="*{streetNumber}" 
+                 placeholder="e.g., 123"
+                 min="1" max="99999" 
+                 required>
+        </label>
+        <div th:if="${#fields.hasErrors('streetNumber')}" class="error" th:errors="*{streetNumber}"></div>
+      </div>
+      <div>
+        <label>City
+          <input type="text" th:field="*{city}" 
+                 placeholder="e.g., Toronto"
+                 pattern="[A-Za-zÀ-ÿ'\\-\\s]+" 
+                 title="Only letters, spaces, apostrophes, and hyphens allowed"
+                 required maxlength="64">
+        </label>
+        <div th:if="${#fields.hasErrors('city')}" class="error" th:errors="*{city}"></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Country
+          <input type="text" th:field="*{country}" 
+                 placeholder="e.g., Canada"
+                 pattern="[A-Za-zÀ-ÿ'\\-\\s]+" 
+                 title="Only letters, spaces, apostrophes, and hyphens allowed"
+                 required maxlength="64">
+        </label>
+        <div th:if="${#fields.hasErrors('country')}" class="error" th:errors="*{country}"></div>
+      </div>
+      <div>
+        <label>Postal Code
+          <input type="text" th:field="*{postalCode}" 
+                 placeholder="e.g., M5V 3L9"
+                 pattern="^[A-Za-z]\d[A-Za-z][ -]?\d[A-Za-z]\d$" 
+                 title="Enter a valid postal code (e.g., A1A 1A1)" 
+                 required maxlength="16">
+        </label>
+        <div th:if="${#fields.hasErrors('postalCode')}" class="error" th:errors="*{postalCode}"></div>
+      </div>
+    </div>
+
+    <button type="submit">Sign Up</button>
+  </form>
+
+  <p><a th:href="@{/signin}">Already have an account? Sign in</a></p>
+  
+</body>
+</html>

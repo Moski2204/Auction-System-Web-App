@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<title>Update Price</title>
+<style>
+  body { font-family: system-ui, Arial; max-width: 600px; margin: 40px auto; }
+  .card { border: 1px solid #ddd; border-radius: 10px; padding: 20px; }
+  input { padding: 10px; width: 100%; margin-top: 8px; }
+  button { padding: 10px 14px; background:#007bff; color:white; border:none; border-radius:6px; margin-top:12px; cursor:pointer; }
+  a { display:inline-block; margin-top:12px; }
+  .msg { padding:10px; border-radius:6px; margin-bottom:10px; }
+  .error { background:#fde2e1;color:#7b1c15; }
+  .success { background:#e2f6e9;color:#1a6b3b; }
+</style>
+</head>
+<body>
+
+<h2 th:text="'Update Price for: ' + ${item.itemName}">Update Price</h2>
+
+<div class="card">
+  <form th:action="@{'/catalogue/items/' + ${item.id} + '/update-price'}" method="post">
+    <label for="newPrice">New Price:</label>
+    <input type="number" id="newPrice" name="newPrice" th:value="${item.currentPrice}" min="1" required>
+    <button type="submit">Save</button>
+  </form>
+
+  <a th:href="@{/catalogue}">Cancel</a>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,75 @@
+spring:
+  application:
+    name: auction-gateway
+  main:
+    web-application-type: reactive
+  cloud:
+    compatibility-verifier:
+      enabled: false
+    gateway:
+      globalcors:
+        corsConfigurations:
+          '[/**]':
+            allowedOrigins: "*"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+      default-filters:
+        - PreserveHostHeader
+      routes:
+        # Route API auth calls to auth-service
+        - id: auth-api
+          uri: http://auth-service:8081
+          predicates:
+            - Path=/api/auth/**
+
+        # Catalogue + Auction APIs to catalogue-auction-service
+        - id: catalogue-api
+          uri: http://catalogue-auction-service:8082
+          predicates:
+            - Path=/api/catalogue/**
+
+        - id: auctions-api
+          uri: http://catalogue-auction-service:8082
+          predicates:
+            - Path=/api/auctions/**
+
+        # Payment APIs to payment-service
+        - id: payments-api
+          uri: http://payment-service:8083
+          predicates:
+            - Path=/api/payments/**
+
+        # Everything else goes to the auth-service UI pages
+        - id: ui-pages
+          uri: http://auth-service:8081
+          predicates:
+            - Path=/**
+
+      httpclient:
+        connect-timeout: 3000
+        response-timeout: 10s
+
+server:
+  port: ${SERVER_PORT:8080}
+
+security:
+  jwt:
+    secret: ${SECURITY_JWT_SECRET:dev-super-secret-change-me-please-32chars-min}
+
+gateway:
+  jwt:
+    enforce: ${GATEWAY_JWT_ENFORCE:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO

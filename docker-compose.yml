@@ -1,0 +1,162 @@
+# 🧩 DOCKER COMPOSE: AUTH, CATALOGUE-AUCTION, PAYMENT, GATEWAY
+version: "3.9"
+
+services:
+  # 🧍 AUTH SERVICE
+  auth-service:
+    build:
+      context: ./AuctionProject/auth-service
+    container_name: authservicecontainer
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SERVER_PORT=8081
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-auth:5432/authdb
+      - SPRING_DATASOURCE_USERNAME=auth
+      - SPRING_DATASOURCE_PASSWORD=auth
+      - SECURITY_JWT_SECRET=dev-super-secret-change-me-please-32chars-min
+      - SECURITY_JWT_EXP_MIN=60
+      - CATALOGUE_SERVICE_URL=http://catalogue-auction-service:8082
+      - PAYMENT_SERVICE_URL=http://payment-service:8083
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+    networks:
+      - auction-net
+
+  postgres-auth:
+    image: postgres:16
+    container_name: postgres-auth
+    environment:
+      - POSTGRES_USER=auth
+      - POSTGRES_PASSWORD=auth
+      - POSTGRES_DB=authdb
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "auth", "-d", "authdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - pgdata-auth:/var/lib/postgresql/data
+    networks:
+      - auction-net
+
+  # 🛍️ CATALOGUE + AUCTION SERVICE
+  catalogue-auction-service:
+    build:
+      context: ./AuctionProject/catalogue-auction-service
+    container_name: catalogueauctionservicecontainer
+    ports:
+      - "8082:8082"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SERVER_PORT=8082
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-catalogue:5432/cataloguedb
+      - SPRING_DATASOURCE_USERNAME=catalogue
+      - SPRING_DATASOURCE_PASSWORD=catalogue
+      - AUTH_SERVICE_URL=http://auth-service:8081
+      - PAYMENT_SERVICE_URL=http://payment-service:8083
+    depends_on:
+      postgres-catalogue:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+    networks:
+      - auction-net
+
+  postgres-catalogue:
+    image: postgres:16
+    container_name: postgres-catalogue
+    environment:
+      - POSTGRES_USER=catalogue
+      - POSTGRES_PASSWORD=catalogue
+      - POSTGRES_DB=cataloguedb
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "catalogue", "-d", "cataloguedb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - pgdata-catalogue:/var/lib/postgresql/data
+    networks:
+      - auction-net
+
+  # 💳 PAYMENT SERVICE
+  payment-service:
+    build:
+      context: ./AuctionProject/payment-service
+    container_name: paymentservicecontainer
+    ports:
+      - "8083:8083"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SERVER_PORT=8083
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-payment:5432/paymentdb
+      - SPRING_DATASOURCE_USERNAME=payment
+      - SPRING_DATASOURCE_PASSWORD=payment
+      - AUTH_SERVICE_URL=http://auth-service:8081
+      - CATALOGUE_SERVICE_URL=http://catalogue-auction-service:8082
+    depends_on:
+      postgres-payment:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+      catalogue-auction-service:
+        condition: service_started
+    networks:
+      - auction-net
+
+  postgres-payment:
+    image: postgres:16
+    container_name: postgres-payment
+    environment:
+      - POSTGRES_USER=payment
+      - POSTGRES_PASSWORD=payment
+      - POSTGRES_DB=paymentdb
+    ports:
+      - "5435:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "payment", "-d", "paymentdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - pgdata-payment:/var/lib/postgresql/data
+    networks:
+      - auction-net
+
+  # 🌐 GATEWAY SERVICE
+  gateway:
+    build:
+      context: ./AuctionProject/gateway
+    container_name: gatewaycontainer
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SERVER_PORT=8080
+      - AUTH_SERVICE_URL=http://auth-service:8081
+      - CATALOGUE_SERVICE_URL=http://catalogue-auction-service:8082
+      - PAYMENT_SERVICE_URL=http://payment-service:8083
+    depends_on:
+      - auth-service
+      - catalogue-auction-service
+      - payment-service
+    networks:
+      - auction-net
+
+# 🌐 Shared network for all services
+networks:
+  auction-net:
+    driver: bridge
+
+# 💾 Persistent database volumes
+volumes:
+  pgdata-auth:
+  pgdata-catalogue:
+  pgdata-payment:

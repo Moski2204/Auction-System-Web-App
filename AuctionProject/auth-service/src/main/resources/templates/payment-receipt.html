@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Payment Receipt</title>
+  <style>
+    body {font-family: system-ui, Arial; max-width: 700px; margin: 40px auto; line-height: 1.6;}
+    .card {border: 1px solid #ddd; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);}
+    h2 {color: #333;}
+    .section {margin-bottom: 20px;}
+    .label {font-weight:600;}
+    .success {background:#e2f6e9; color:#1a6b3b; padding:10px; border-radius:6px; margin-bottom:20px;}
+  </style>
+</head>
+<body>
+
+<h2>Payment Receipt</h2>
+
+<!--Dynamic shipping days instead of hardcoded 5 -->
+<div class="success">
+  Payment confirmed! Your item will ship within 
+  <b th:text="${shippingDays} + ' business days'">5 business days</b>.
+</div>
+
+<div class="card">
+
+  <div class="section">
+    <h3>Item Details</h3>
+    <p><span class="label">Item:</span> <span th:text="${item.itemName}">Item Name</span></p>
+    <p><span class="label">Description:</span> <span th:text="${item.itemDescription}">Item description</span></p>
+  </div>
+
+  <div class="section">
+    <h3>Payment Details</h3>
+    <p><span class="label">Payment ID:</span> <span th:text="${payment.id}">1</span></p>
+    <p><span class="label">Amount Paid:</span> $<span th:text="${payment.amount}">0</span></p>
+    <p><span class="label">Cardholder:</span> <span th:text="${payment.cardHolderName}">John Doe</span></p>
+    <p><span class="label">Card Expiry:</span> <span th:text="${payment.cardExpiry}">12/27</span></p>
+  </div>
+
+  <div class="section">
+    <h3>Shipping Information</h3>
+    <p><span class="label">Recipient:</span> 
+       <span th:text="${buyer.firstName + ' ' + buyer.lastName}">John Doe</span></p>
+
+    <p><span class="label">Address:</span>
+       <span th:text="${buyer.streetNumber + ' ' + buyer.street + ', ' + buyer.city + ', ' + buyer.country + ' ' + buyer.postalCode}">
+         123 Main St, Toronto, Canada M1A 2B3
+       </span>
+    </p>
+
+    <!--  Dynamic shipping days again -->
+    <p><b>Your item will ship within 
+      <span th:text="${shippingDays} + ' business days'">5 business days</span>.
+    </b></p>
+  </div>
+
+</div>
+
+<a href="/catalogue" style="display:block; margin-top:20px; text-align:center;">← Back to Catalogue</a>
+
+</body>
+</html>

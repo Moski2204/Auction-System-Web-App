@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Add New Item</title>
+  <style>
+    body {
+      font-family: system-ui, Arial;
+      max-width: 600px;
+      margin: 40px auto;
+      background-color: #f9f9f9;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    form {
+      display: grid;
+      gap: 14px;
+    }
+
+    label {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    input, select, textarea {
+      padding: 10px;
+      font-size: 14px;
+      width: 100%;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      box-sizing: border-box;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .msg {
+      padding: 10px;
+      border-radius: 6px;
+    }
+
+    .error {
+      background: #fde2e1;
+      color: #7b1c15;
+    }
+
+    .success {
+      background: #e2f6e9;
+      color: #1a6b3b;
+    }
+
+    button {
+      padding: 10px 16px;
+      font-size: 14px;
+      cursor: pointer;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      transition: background-color 0.2s ease;
+    }
+
+    button:hover {
+      background-color: #0056b3;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 20px;
+    }
+
+    a {
+      color: #007bff;
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+
+<body>
+  <h2>Add a New Catalogue Item</h2>
+
+  <!-- Flash messages -->
+  <div th:if="${error}" class="msg error" th:text="${error}"></div>
+  <div th:if="${success}" class="msg success" th:text="${success}"></div>
+
+  <!-- Item creation form -->
+  <form th:action="@{/catalogue/items/new}" th:object="${form}" method="post">
+
+    <label>Item Name</label>
+    <input type="text" th:field="*{itemName}" placeholder="Enter item name" required maxlength="128">
+    <div th:if="${#fields.hasErrors('itemName')}" class="error" th:errors="*{itemName}"></div>
+
+    <label>Description</label>
+    <textarea th:field="*{itemDescription}" placeholder="Enter item description" required maxlength="500"></textarea>
+    <div th:if="${#fields.hasErrors('itemDescription')}" class="error" th:errors="*{itemDescription}"></div>
+
+    <div class="row">
+      <div>
+        <label>Starting Price</label>
+        <input type="number" th:field="*{startingPrice}" placeholder="0" step="1" min="1" required>
+        <div th:if="${#fields.hasErrors('startingPrice')}" class="error" th:errors="*{startingPrice}"></div>
+      </div>
+
+      <div>
+        <label>Auction Type</label>
+        <select th:field="*{auctionType}" required>
+          <option value="" disabled selected>Select auction type</option>
+          <option th:each="t : ${auctionTypes}" th:value="${t}" th:text="${t}"></option>
+        </select>
+        <div th:if="${#fields.hasErrors('auctionType')}" class="error" th:errors="*{auctionType}"></div>
+      </div>
+    </div>
+
+    <label>Reserve Price (minimum, used for DUTCH)</label>
+    <input type="number" th:field="*{reservePrice}" placeholder="0" step="1" min="0">
+    <div th:if="${#fields.hasErrors('reservePrice')}" class="error" th:errors="*{reservePrice}"></div>
+
+    <div class="row">
+      <div>
+        <label>End Date</label>
+        <input type="datetime-local" th:field="*{endTime}" required>
+        <div th:if="${#fields.hasErrors('endTime')}" class="error" th:errors="*{endTime}"></div>
+      </div>
+
+      <div>
+        <label>Status</label>
+        <select th:field="*{active}">
+          <option th:value="true">Active</option>
+          <option th:value="false">Inactive</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="actions">
+      <a th:href="@{/catalogue}">Back to Catalogue</a>
+      <button type="submit">Save Item</button>
+    </div>
+
+  </form>
+</body>
+</html>

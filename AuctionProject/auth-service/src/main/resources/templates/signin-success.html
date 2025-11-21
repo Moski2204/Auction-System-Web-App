@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Signed In</title></head>
+<body>
+    <h2>Signed in successfully!</h2>
+    <p>You’re now signed in as 
+        <strong th:text="${session.username}">user</strong>.
+    </p>
+
+    <p>
+        <a th:href="@{/catalogue}">Go to Catalogue</a>
+        <a th:href="@{/signin}">Back to Sign In</a>
+    </p>
+</body>
+</html>
+
+
+
